@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-buttons="solid" data-motion="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#18191b">
+  <meta name="description" content="Check a paper's methods and repository README for five reproduction details, with exact source citations.">
+  <meta property="og:title" content="Repro Check">
+  <meta property="og:description" content="A reproducibility checklist with exact source citations.">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+  <title>Repro Check | A research reproducibility checklist</title>
+</head>
+<body>
+  <!-- Software. Centred hero, graphite and safety orange, Geist, live source review. -->
+  <header class="bar nav">
+    <a class="skip" href="#workspace">Skip to workspace</a>
+    <div class="wrap bar-inner">
+      <a href="./" class="brand"><i aria-hidden="true"></i> Repro Check</a>
+      <nav aria-label="Main"><a href="#workspace">Workspace</a><a href="./agent-manifest.json">Agent manifest</a></nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero" data-enter>
+      <div class="wrap">
+        <h1>Research reproducibility<br>checklist</h1>
+        <p>Check a paper’s methods and repository README for five reproduction details, with each finding traced to its source.</p>
+        <a class="button primary" href="#workspace">Check the sources <span aria-hidden="true">↓</span></a>
+        <div class="preview app-frame" data-visual>
+          <div class="preview-top"><span><i aria-hidden="true"></i> SOURCE REVIEW</span><span>Iris classification example</span></div>
+          <div class="preview-grid">
+            <div class="source-preview">
+              <span class="mono">METHODS / LINE 02</span>
+              <p>We used a <mark>stratified 80/20 train/test split</mark> with random seed 42.</p>
+            </div>
+            <div class="preview-result">
+              <div><span>Evaluation split</span><small class="flag flag-found">Evidence found</small></div>
+              <div><span>Software versions</span><small class="flag flag-missing">Needs evidence</small></div>
+              <button type="button" class="text-button" data-sample>Open the Iris example <span aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="workspace" class="workspace">
+      <div class="wrap">
+        <h2>Source workspace</h2>
+        <div class="workgrid app-frame" data-visual>
+          <form id="sources" aria-label="Experiment sources">
+            <div class="form-actions"><button class="text-button" type="button" data-sample>Load the Iris example</button></div>
+            <label for="methods">Paper methods</label>
+            <textarea id="methods" maxlength="30000" placeholder="Paste the experiment methods…" spellcheck="false"></textarea>
+            <label for="readme">Repository README</label>
+            <textarea id="readme" maxlength="30000" placeholder="Paste the repository instructions…" spellcheck="false"></textarea>
+            <button class="button primary" type="submit">Run the checklist</button>
+          </form>
+          <article id="report" tabindex="-1" aria-labelledby="report-title">
+            <div class="report-top"><h3 id="report-title">Evidence report</h3><button class="text-button" id="export" type="button" disabled>Download JSON</button></div>
+            <p id="summary" class="report-summary" role="status">Run a check to see what your sources document.</p>
+            <ul id="rows" aria-label="Reproducibility findings"></ul>
+            <div class="report-actions">
+              <button id="ask" class="button secondary" type="button" disabled>Ask the review agent</button>
+              <div id="agent-summary" aria-live="polite"></div>
+            </div>
+          </article>
+        </div>
+        <p class="privacy">The checklist and its rule-based review agent run in your browser. Check the quoted lines before using the results.</p>
+        <div class="foot"><a href="https://doi.org/10.24432/C56C76">Iris dataset at UCI</a><a href="https://github.com/cognizant-ai-labs/agentic-web">Open Agentic Web</a></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

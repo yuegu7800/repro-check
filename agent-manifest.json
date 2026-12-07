@@ -1,0 +1,30 @@
+{
+  "brand": "Repro Check",
+  "networks": [
+    {
+      "name": "repro_check",
+      "front_man": "repro_assistant",
+      "hocon": "./repro.network.json",
+      "description": "Summarize a research reproducibility checklist with citation locations."
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://repro-check",
+    "mock": false
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed"
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true
+  },
+  "actions": {
+    "version": 1,
+    "module": "./state.js",
+    "agentTools": [
+      "read_checklist"
+    ]
+  }
+}

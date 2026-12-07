@@ -1,0 +1,135 @@
+import { auditSources } from "./check.js";
+import { sample } from "./sample.js";
+import { review } from "./state.js";
+import { localRouter } from "./local-router.js";
+import { Engine } from "./runtime/engine.js";
+
+const get = (selector) => document.querySelector(selector);
+const form = get("#sources");
+const methods = get("#methods");
+const readme = get("#readme");
+const rows = get("#rows");
+const summary = get("#summary");
+const agentSummary = get("#agent-summary");
+const exportButton = get("#export");
+const agentButton = get("#ask");
+const options = { originUrl: new URL("./", import.meta.url).href };
+let localEngine;
+let revision = 0;
+let reviewing = false;
+
+function element(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+
+function showSources(source, line) {
+  const text = source === "Methods" ? methods : readme;
+  const parts = text.value.split("\n");
+  const start = parts.slice(0, line - 1).reduce((offset, piece) => offset + piece.length + 1, 0);
+  text.focus();
+  text.setSelectionRange(start, start + (parts[line - 1]?.length ?? 0));
+}
+
+function render(checks) {
+  const fragment = document.createDocumentFragment();
+  for (const { label, citations, ask } of checks) {
+    const item = element("li", "", "finding");
+    const header = element("div", "", "finding-head");
+    header.append(element("h3", label),
+      element("span", citations.length ? "Evidence found" : "Needs evidence",
+        citations.length ? "flag flag-found" : "flag flag-missing"));
+    item.append(header);
+    if (!citations.length) item.append(element("p", ask, "note"));
+    for (const {source, line, quote} of citations) {
+      const details = element("details", "", "citation");
+      details.append(element("summary", source + " · line " + line));
+      const evidence = element("blockquote", quote);
+      const locate = element("button", "Show line in source", "text-button");
+      locate.type = "button";
+      locate.addEventListener("click", () => showSources(source, line));
+      details.append(evidence, locate);
+      item.append(details);
+    }
+    fragment.append(item);
+  }
+  rows.replaceChildren(fragment);
+}
+
+function clearReport() {
+  revision++;
+  review.checks = null;
+  summary.textContent = "Run a check to see what your sources document.";
+  rows.replaceChildren();
+  agentSummary.textContent = "";
+  exportButton.disabled = true;
+  agentButton.disabled = true;
+}
+
+form.addEventListener("input", clearReport);
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  clearReport();
+  if (!methods.value.trim() && !readme.value.trim()) {
+    summary.textContent = "Paste at least one source to run a check.";
+    methods.focus();
+    return;
+  }
+  try {
+    review.checks = auditSources(methods.value, readme.value);
+    const found = review.checks.filter(({citations}) => citations.length).length;
+    summary.textContent = found + " of 5 checks have candidate evidence.";
+    render(review.checks);
+    exportButton.disabled = false;
+    agentButton.disabled = reviewing;
+  } catch (error) {
+    summary.textContent = error.message;
+  }
+});
+
+document.querySelectorAll("[data-sample]").forEach((button) => {
+  button.addEventListener("click", () => {
+    methods.value = sample.methods;
+    readme.value = sample.readme;
+    form.requestSubmit();
+    get("#report").focus();
+  });
+});
+
+agentButton.addEventListener("click", async () => {
+  const current = revision;
+  reviewing = true;
+  agentButton.disabled = true;
+  agentSummary.textContent = "Reviewing the checklist…";
+  try {
+    localEngine ??= new Engine(options);
+    if (!localEngine.top) await localEngine.loadTop();
+    localEngine.top.llm = localRouter;
+    localEngine.history = [];
+    const text = await localEngine.run("Which items need evidence in the current checklist?");
+    if (current === revision) agentSummary.textContent = text;
+  } catch (error) {
+    console.error(error);
+    if (current === revision) agentSummary.textContent = "The agent could not read the checklist. Run the review again.";
+  } finally {
+    reviewing = false;
+    agentButton.disabled = !review.checks;
+  }
+});
+
+exportButton.addEventListener("click", () => {
+  if (!review.checks) return;
+  const report = {
+    format: "repro-check/v1",
+    description: "Candidate evidence from pasted sources. Verify the citations before treating a check as reproducible.",
+    checks: review.checks,
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
+  const link = element("a");
+  link.href = url;
+  link.download = "repro-check.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
