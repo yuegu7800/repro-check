@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-type="software" data-radius="sharp" data-buttons="solid" data-motion="on">
+<html lang="en" data-type="software" data-radius="sharp" data-buttons="solid">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,8 +17,8 @@
 <body>
   <!-- Software. Centred hero, graphite and safety orange, Geist, live source review. -->
   <header class="bar nav">
-    <a class="skip" href="#workspace">Skip to workspace</a>
     <div class="wrap bar-inner">
+      <a class="skip" href="#workspace">Skip to workspace</a>
       <a href="./" class="brand"><i aria-hidden="true"></i> Repro Check</a>
       <nav aria-label="Main"><a href="#workspace">Workspace</a><a href="./agent-manifest.json">Agent manifest</a></nav>
     </div>
@@ -26,9 +26,11 @@
   <main>
     <section class="hero" data-enter>
       <div class="wrap">
-        <h1>Research reproducibility<br>checklist</h1>
-        <p>Check a paper’s methods and repository README for five reproduction details, with each finding traced to its source.</p>
-        <a class="button primary" href="#workspace">Check the sources <span aria-hidden="true">↓</span></a>
+        <div class="hero-text">
+          <h1>Research reproducibility<br>checklist</h1>
+          <p>Check a paper’s methods and repository README for five reproduction details, with each finding traced to its source.</p>
+          <a class="button primary" href="#workspace">Check the sources <span aria-hidden="true">↓</span></a>
+        </div>
         <div class="preview app-frame" data-visual>
           <div class="preview-top"><span><i aria-hidden="true"></i> SOURCE REVIEW</span><span>Iris classification example</span></div>
           <div class="preview-grid">

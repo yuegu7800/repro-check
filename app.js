@@ -89,11 +89,15 @@ form.addEventListener("submit", (event) => {
   }
 });
 
+function loadSample() {
+  methods.value = sample.methods;
+  readme.value = sample.readme;
+  form.requestSubmit();
+}
+
 document.querySelectorAll("[data-sample]").forEach((button) => {
   button.addEventListener("click", () => {
-    methods.value = sample.methods;
-    readme.value = sample.readme;
-    form.requestSubmit();
+    loadSample();
     get("#report").focus();
   });
 });
@@ -133,3 +137,5 @@ exportButton.addEventListener("click", () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
+
+if (new URLSearchParams(location.search).get("example") === "iris") loadSample();
