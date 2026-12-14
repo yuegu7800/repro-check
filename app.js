@@ -1,4 +1,4 @@
-import { auditSources } from "./check.js";
+import { auditSources, compareSeeds } from "./check.js";
 import { sample } from "./sample.js";
 import { review } from "./state.js";
 import { localRouter } from "./local-router.js";
@@ -10,6 +10,7 @@ const methods = get("#methods");
 const readme = get("#readme");
 const rows = get("#rows");
 const summary = get("#summary");
+const seedNotice = get("#seed-notice");
 const agentSummary = get("#agent-summary");
 const exportButton = get("#export");
 const agentButton = get("#ask");
@@ -17,6 +18,13 @@ const options = { originUrl: new URL("./", import.meta.url).href };
 let localEngine;
 let revision = 0;
 let reviewing = false;
+
+const exampleChecks = auditSources(sample.methods, sample.readme);
+const exampleGaps = exampleChecks.filter(({ citations }) => !citations.length);
+get("#sample-count").textContent = (exampleChecks.length - exampleGaps.length) + "/" + exampleChecks.length;
+get("#sample-gap").textContent = exampleGaps.length
+  ? "Missing · " + exampleGaps.map(({ label }) => label).join(", ")
+  : "All checks have evidence";
 
 function element(tag, value, className) {
   const node = document.createElement(tag);
@@ -33,9 +41,23 @@ function showSources(source, line) {
   text.setSelectionRange(start, start + (parts[line - 1]?.length ?? 0));
 }
 
+function renderSeedNotice(mismatch) {
+  seedNotice.replaceChildren();
+  if (!mismatch) return;
+  seedNotice.append(element("p", mismatch.message));
+  for (const { source, line, value } of mismatch.references) {
+    const button = element("button", source + " L" + line + " · seed " + value, "text-button");
+    button.type = "button";
+    button.addEventListener("click", () => showSources(source, line));
+    seedNotice.append(button);
+  }
+}
+
 function render(checks) {
   const fragment = document.createDocumentFragment();
-  for (const { label, citations, ask } of checks) {
+  const missing = checks.filter(({ citations }) => citations.length === 0);
+  const found = checks.filter(({ citations }) => citations.length > 0);
+  for (const { label, citations, ask } of [...missing, ...found]) {
     const item = element("li", "", "finding");
     const header = element("div", "", "finding-head");
     header.append(element("h3", label),
@@ -61,6 +83,8 @@ function render(checks) {
 function clearReport() {
   revision++;
   review.checks = null;
+  review.seedMismatch = null;
+  seedNotice.replaceChildren();
   summary.textContent = "Run a check to see what your sources document.";
   rows.replaceChildren();
   agentSummary.textContent = "";
@@ -79,8 +103,10 @@ form.addEventListener("submit", (event) => {
   }
   try {
     review.checks = auditSources(methods.value, readme.value);
+    review.seedMismatch = compareSeeds(methods.value, readme.value);
     const found = review.checks.filter(({citations}) => citations.length).length;
     summary.textContent = found + " of 5 checks have candidate evidence.";
+    renderSeedNotice(review.seedMismatch);
     render(review.checks);
     exportButton.disabled = false;
     agentButton.disabled = reviewing;
@@ -89,9 +115,12 @@ form.addEventListener("submit", (event) => {
   }
 });
 
-function loadSample() {
+function loadSample(seed) {
   methods.value = sample.methods;
   readme.value = sample.readme;
+  if (seed !== undefined) {
+    readme.value = sample.readme.replace("--seed 42", "--seed " + seed) + "\nscikit-learn==1.7.2";
+  }
   form.requestSubmit();
 }
 
@@ -108,11 +137,14 @@ agentButton.addEventListener("click", async () => {
   agentButton.disabled = true;
   agentSummary.textContent = "Reviewing the checklist…";
   try {
-    localEngine ??= new Engine(options);
-    if (!localEngine.top) await localEngine.loadTop();
-    localEngine.top.llm = localRouter;
-    localEngine.history = [];
-    const text = await localEngine.run("Which items need evidence in the current checklist?");
+    if (!localEngine) {
+      const engine = new Engine(options);
+      await engine.loadTop();
+      engine.top.llm = localRouter;
+      localEngine = engine;
+    }
+    localEngine.resetHistory();
+    const text = await localEngine.run("Do the seeds differ, and which items need evidence?");
     if (current === revision) agentSummary.textContent = text;
   } catch (error) {
     console.error(error);
@@ -129,6 +161,7 @@ exportButton.addEventListener("click", () => {
     format: "repro-check/v1",
     description: "Candidate evidence from pasted sources. Verify the citations before treating a check as reproducible.",
     checks: review.checks,
+    seedMismatch: review.seedMismatch,
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
   const link = element("a");
@@ -138,4 +171,9 @@ exportButton.addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
-if (new URLSearchParams(location.search).get("example") === "iris") loadSample();
+const params = new URLSearchParams(location.search);
+if (params.get("example") === "iris") loadSample();
+if (params.get("example") === "seeds") {
+  const seed = params.get("seed");
+  loadSample(/^\d{1,2}$/.test(seed) ? Number(seed) : 75);
+}

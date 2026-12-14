@@ -8,6 +8,12 @@ A browser workspace for checking whether a paper's methods and repository README
 
 The sample is illustrative text written for this project. It uses the public [UCI Iris dataset](https://doi.org/10.24432/C56C76) and intentionally omits software versions. The displayed command is part of the sample text.
 
+## Random seed comparison
+
+The [Iris experiment](https://yuegu7800.github.io/repro-check/#experiment) replays 100 recorded splits. Use the link below the slider to open a pinned example in a fresh tab. [Seeds 42 and 75](https://yuegu7800.github.io/repro-check/?example=seeds&seed=75#workspace) yield identical macro F1 with just one common test record. Run `uv run --python 3.12 --with scikit-learn==1.7.2 python iris.py` to regenerate the data.
+
+The checklist compares explicit integer seeds when it finds one distinct value in each source. A difference prompts review because separate steps can use separate seeds. The JSON report includes `seedMismatch` with the values and line references, or null when no difference is flagged.
+
 ## Local use
 
 Run `python -m http.server 8768` and open `http://127.0.0.1:8768/`. Run `node --test` for the automated tests. No package installation or API credentials are required.
